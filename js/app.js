@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T11:01:38+01:00";
+const VERSJON = "2026-12-08T11:18:54+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -334,14 +334,6 @@ function navnLenke(id, navn, klasse) {
   return el("a", attrs);
 }
 
-function vinnerCelle(liste, elite) {
-  const td = el("td");
-  const frag = vinnerFragment(liste);
-  if (frag) td.append(frag);
-  if (elite) td.append(document.createTextNode(frag ? " (elite)" : "elite"));
-  return td;
-}
-
 function vinnerFragment(liste) {
   if (!liste || !liste.length) return "";
   const frag = document.createDocumentFragment();
@@ -483,30 +475,8 @@ function visOversikt(rot) {
   });
   seksjon.append(form);
 
-  const t = meta.total;
-  const tallrekke = el("div", { class: "tallrekke" });
-  for (const [label, verdi] of [
-    ["Starter", t.starter],
-    ["Fullført", t.fullfort],
-    ["Ryttere", t.ryttere],
-    ["År", t.aar],
-  ]) {
-    const kort = el("div", { class: "tallkort" });
-    kort.append(el("span", { text: label }), el("strong", { text: tall(verdi) }));
-    tallrekke.append(kort);
-  }
-  seksjon.append(tallrekke);
-  seksjon.append(el("p", {
-    class: "noter",
-    text: "I tillegg " + tall(t.utenTid) + " uten gyldig tid og " + tall(t.brutt) + " brutt. Fullført her er starter med en reell tid.",
-  }));
-
   const vinnerSeksjon = el("section", { class: "seksjon" });
   vinnerSeksjon.append(el("h2", { text: "Vinnere av Egersund - Sandnes" }));
-  vinnerSeksjon.append(el("p", {
-    class: "ingress",
-    text: "Nyeste år står øverst. I år med elite i klassen eller puljen er vinneren raskest blant dem som syklet elite, herrer og damer hver for seg. Juniorpuljer (jr.) teller ikke. Uten elite brukes raskeste tid. Andre løyper ligger under År for år.",
-  }));
   vinnerSeksjon.append(vinnerTabell());
   seksjon.append(vinnerSeksjon);
   rot.append(seksjon);
@@ -543,9 +513,9 @@ function vinnerTabell() {
     const h = rad.hoved;
     tr.append(el("td", { class: "tallcelle" }, el("a", { href: "#/aar/" + rad.aar + "/hoved", text: String(rad.aar) })));
     tr.append(el("td", { class: "tallcelle", text: h.km != null ? kmTekst(h.km).replace(" km", "") : "" }));
-    tr.append(vinnerCelle(h.herrer, h.eliteHerrer));
+    tr.append(el("td", null, vinnerFragment(h.herrer)));
     tr.append(el("td", { class: "tid" }, h.herrer && h.herrer.length ? el("span", { class: "tid", text: h.herrer[0].tid }) : ""));
-    tr.append(vinnerCelle(h.damer, h.eliteDamer));
+    tr.append(el("td", null, vinnerFragment(h.damer)));
     tr.append(el("td", { class: "tid" }, h.damer && h.damer.length ? el("span", { class: "tid", text: h.damer[0].tid }) : ""));
     tb.append(tr);
   }
@@ -843,9 +813,11 @@ function oppsummering(loype) {
   }
   const vinner = el("div", { class: "panel vinnerlinje" });
   const p1 = el("p");
-  p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""), document.createTextNode(loype.eliteHerrer ? ", elite" : ""));
+  const merkeH = loype.fraGravel ? ", Gravel" : (loype.eliteHerrer ? ", elite" : "");
+  const merkeD = loype.fraGravel ? ", Gravel" : (loype.eliteDamer ? ", elite" : "");
+  p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""), document.createTextNode(merkeH));
   const p2 = el("p");
-  p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""), document.createTextNode(loype.eliteDamer ? ", elite" : ""));
+  p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""), document.createTextNode(merkeD));
   vinner.append(p1, p2);
   const wrap = el("div");
   wrap.append(rad, vinner);

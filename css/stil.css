@@ -249,40 +249,7 @@ button.sekundaer:hover { background: var(--accent-lys); color: var(--blekk); }
   margin: -0.2rem 0 0.9rem;
 }
 
-.tallrekke {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0.7rem;
-  margin: 0 0 1.2rem;
-}
-
-.tallkort {
-  background: var(--papir);
-  border: 1px solid var(--linje);
-  border-radius: var(--radius);
-  padding: 0.8rem 0.9rem 0.75rem;
-  box-shadow: var(--skygge);
-}
-
-.tallkort span {
-  display: block;
-  color: var(--dempet);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tallkort strong {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: clamp(1.45rem, 2.5vw, 1.9rem);
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-}
-
-.seksjon { margin: 1.3rem 0; }
+.seksjon { margin: 0.35rem 0 1.3rem; }
 
 .tabell-ramme { overflow-x: auto; border: 1px solid var(--linje); border-radius: var(--radius); background: var(--papir); }
 
@@ -579,7 +546,6 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 
 @media (max-width: 900px) {
   .filtre { grid-template-columns: 1fr 1fr; }
-  .tallrekke { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 720px) {
