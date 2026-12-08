@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T11:18:54+01:00";
+const VERSJON = "2026-12-08T11:33:06+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -399,7 +399,7 @@ function pager(sideInfo, totalt, gaaTil) {
   return rad;
 }
 
-function lagTabell(kolonner, rader, hevVinner) {
+function lagTabell(kolonner, rader, hevVinner, radHref) {
   const table = el("table", { class: "resultat" });
   const hr = el("tr");
   for (const k of kolonner) hr.append(el("th", { text: k.tittel, scope: "col" }));
@@ -408,6 +408,8 @@ function lagTabell(kolonner, rader, hevVinner) {
   for (const rad of rader) {
     const tr = el("tr");
     if (hevVinner && data.plass[rad] === 1 && data.status[rad] === STATUS_FULL) tr.className = "vinner-rad";
+    const href = radHref ? radHref(rad) : "";
+    if (href) tr.classList.add("klikkbar");
     for (const k of kolonner) {
       const td = el("td");
       if (k.klasse) td.className = k.klasse;
@@ -417,15 +419,21 @@ function lagTabell(kolonner, rader, hevVinner) {
       else td.append(innhold);
       tr.append(td);
     }
+    if (href) {
+      tr.addEventListener("click", (ev) => {
+        if (ev.target.closest("a")) return;
+        location.hash = href;
+      });
+    }
     tb.append(tr);
   }
   table.append(tb);
   return el("div", { class: "tabell-ramme" }, table);
 }
 
-function resultatVisning(rader, kolonner, kortFn, hevVinner) {
+function resultatVisning(rader, kolonner, kortFn, hevVinner, radHref) {
   const wrap = el("div", { class: "resultat-visning" });
-  wrap.append(lagTabell(kolonner, rader, hevVinner));
+  wrap.append(lagTabell(kolonner, rader, hevVinner, radHref));
   const liste = el("div", { class: "kortliste" });
   for (const rad of rader) liste.append(kortFn(rad, hevVinner));
   wrap.append(liste);
@@ -813,8 +821,8 @@ function oppsummering(loype) {
   }
   const vinner = el("div", { class: "panel vinnerlinje" });
   const p1 = el("p");
-  const merkeH = loype.fraGravel ? ", Gravel" : (loype.eliteHerrer ? ", elite" : "");
-  const merkeD = loype.fraGravel ? ", Gravel" : (loype.eliteDamer ? ", elite" : "");
+  const merkeH = loype.fraGravel ? ", Egersund - Sandnes (Gravel)" : (loype.eliteHerrer ? ", elite" : "");
+  const merkeD = loype.fraGravel ? ", Egersund - Sandnes (Gravel)" : (loype.eliteDamer ? ", elite" : "");
   p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""), document.createTextNode(merkeH));
   const p2 = el("p");
   p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""), document.createTextNode(merkeD));
@@ -943,39 +951,22 @@ function rytterInnhold(id) {
     linje.textContent = "Ikke i adelskalenderen. Nærbø - Sandnes, Ungdommens og brutt teller ikke.";
   }
   tekst.append(linje);
+  tekst.append(rytterFakta(id, idxs));
   if (andre.length) tekst.append(el("p", { class: "rytter-meta", text: "Andre navn i listene: " + andre.join(", ") }));
   tekst.append(el("p", { class: "noter", text: "Turritt-id " + id + ". Starter med samme id er samlet her, selv om navnet er skrevet ulikt." }));
   hode.append(tekst);
   rot.append(hode);
 
   rot.append(el("h2", { text: "Alle starter" }));
-  const telt = new Set();
-  const merker = idxs.map((i) => {
-    const tellende = data.teller.has(data.loype[i]) && data.status[i] !== STATUS_BRUTT;
-    if (!tellende) return "Nei";
-    const y = data.aar[i];
-    if (telt.has(y)) return "Samme år";
-    telt.add(y);
-    return "Ja";
-  });
   const kolonner = [
-    { tittel: "År", klasse: "tallcelle", celle: (i) => String(data.aar[i]) },
+    { tittel: "År", klasse: "tallcelle", celle: (i) => el("a", { href: startHref(i), text: String(data.aar[i]) }) },
     { tittel: "Løype", celle: (i) => loypeNavn(data.loype[i]) },
     { tittel: "Klasse", celle: (i) => data.klasse[data.klasseI[i]] },
     { tittel: "Klubb", celle: (i) => data.klubb[data.klubbI[i]] },
     { tittel: "Plass", klasse: "plass", celle: (i) => (data.plass[i] ? String(data.plass[i]) : "") },
     { tittel: "Tid", klasse: "tid", celle: (i) => tidNode(data.tid[i], data.status[i]) },
-    { tittel: "Adel", celle: (i) => merker[idxs.indexOf(i)] },
   ];
-  // indexOf i celle er tregt hvis noen har svart mange starter, men ingen har mer enn noen ti-talls.
-  const merkeFor = new Map(idxs.map((i, n) => [i, merker[n]]));
-  kolonner[6].celle = (i) => merkeFor.get(i);
-
-  rot.append(resultatVisning(idxs, kolonner, (i) => kortRytter(i, merkeFor.get(i)), false));
-  rot.append(el("p", {
-    class: "noter",
-    text: "Ja betyr at starten teller i adelskalenderen. Samme år betyr at en annen løype det året allerede er telt. Egersund - Sandnes, Gravel og MTB teller, også MTB Nærbø - Sandnes. Uten tid teller med, fordi kilden har dem som fullført. Brutt teller ikke.",
-  }));
+  rot.append(resultatVisning(idxs, kolonner, kortRytter, false, startHref));
   const lenker = el("p", { class: "linje-lenker" });
   lenker.append(el("a", { href: "#/sok?q=" + encodeURIComponent(primar), text: "Søk på navnet" }));
   if (antall >= 5) lenker.append(el("a", { href: "#/adel?q=" + encodeURIComponent(primar), text: "Finn i adelskalenderen" }));
@@ -983,14 +974,77 @@ function rytterInnhold(id) {
   return rot;
 }
 
-function kortRytter(i, merke) {
-  const biter = [String(data.aar[i]), loypeNavn(data.loype[i]), data.klasse[data.klasseI[i]], merke ? "Adel: " + merke : ""].filter(Boolean);
+function startHref(i) {
+  const loype = meta.loyper[data.loype[i]];
+  return "#/aar/" + data.aar[i] + "/" + (loype ? loype.id : "hoved");
+}
+
+function erEgersund(loypeI) {
+  const loype = meta.loyper[loypeI];
+  return loype && (loype.id === "hoved" || loype.id === "cx");
+}
+
+function rytterFakta(id, idxs) {
+  const seire = [];
+  for (const a of meta.aar) {
+    if (a.avlyst) continue;
+    const hoved = (a.loyper || []).find((l) => l.id === "hoved");
+    if (!hoved) continue;
+    const vinnere = (hoved.herrer || []).concat(hoved.damer || []);
+    if (vinnere.some((v) => v.id === id)) seire.push(a.aar);
+  }
+  const medTid = idxs.filter((i) => data.status[i] === STATUS_FULL && data.tid[i] > 0);
+  const egersund = medTid.filter((i) => erEgersund(data.loype[i]));
+  const faktaboks = el("div", { class: "rytter-fakta" });
+
+  const seierFelt = el("div");
+  seierFelt.append(el("span", { text: "Seiere" }), el("strong", { text: String(seire.length) }));
+  faktaboks.append(seierFelt);
+
+  const raskPool = egersund.length ? egersund : medTid;
+  if (raskPool.length) {
+    let best = raskPool[0];
+    for (const i of raskPool) if (data.tid[i] < data.tid[best]) best = i;
+    let tekst = data.aar[best] + ", " + tidTekst(data.tid[best], STATUS_FULL);
+    if (!egersund.length) tekst += ", " + loypeNavn(data.loype[best]);
+    const felt = el("div");
+    felt.append(el("span", { text: "Raskeste år" }), el("strong", { text: tekst }));
+    faktaboks.append(felt);
+  }
+
+  if (medTid.length) {
+    let sum = 0;
+    for (const i of medTid) sum += data.tid[i];
+    const snitt = tidTekst(Math.round(sum / medTid.length), STATUS_FULL);
+    const bareEgersund = medTid.every((i) => erEgersund(data.loype[i]));
+    const felt = el("div");
+    felt.append(
+      el("span", { text: "Snittid totalt" }),
+      el("strong", { text: bareEgersund ? snitt : snitt + ", alle løyper" })
+    );
+    faktaboks.append(felt);
+  }
+  return faktaboks;
+}
+
+function kortRytter(i) {
+  const href = startHref(i);
+  const metaP = el("p", { class: "kort-meta" });
+  metaP.append(el("a", { href: href, text: String(data.aar[i]) }));
+  const resten = [loypeNavn(data.loype[i]), data.klasse[data.klasseI[i]]].filter(Boolean).join(", ");
+  if (resten) metaP.append(document.createTextNode(", " + resten));
   const klubb = data.klubb[data.klubbI[i]];
-  return kortRamme(i, false, [
+  const art = kortRamme(i, false, [
     el("p", { class: "kort-navn", text: data.navn[data.navnI[i]] }),
     klubb ? el("p", { class: "kort-klubb", text: klubb }) : null,
-    el("p", { class: "kort-meta", text: biter.join(", ") }),
+    metaP,
   ]);
+  art.classList.add("klikkbar");
+  art.addEventListener("click", (ev) => {
+    if (ev.target.closest("a")) return;
+    location.hash = href;
+  });
+  return art;
 }
 
 /* ---------- Adelskalender ---------- */
@@ -1038,7 +1092,7 @@ function visAdel(rot, r, gen) {
   seksjon.append(el("h1", { text: "Adelskalender" }));
   seksjon.append(el("p", {
     class: "ingress",
-    text: "Antall år hver rytter har fullført Nordsjørittet. Egersund - Sandnes, Gravel og MTB teller med, også MTB Nærbø - Sandnes. Nærbø - Sandnes og Ungdommens teller ikke. Hver rytter teller en gang per år, også om de står i flere løyper samme år. Uten tid teller med, fordi de står som fullført. Brutt teller ikke. Listen har tre grupper: 20 år eller mer, 10 til 19 år og 5 til 9 år. Ryttere med færre enn 5 år vises ikke.",
+    text: "Antall år hver rytter har fullført Nordsjørittet. Egersund - Sandnes, Egersund - Sandnes (Gravel) og MTB teller med, også MTB Nærbø - Sandnes. Nærbø - Sandnes og Ungdommens teller ikke. Hver rytter teller en gang per år, også om de står i flere løyper samme år. Uten tid teller med, fordi de står som fullført. Brutt teller ikke. Listen har tre grupper: 20 år eller mer, 10 til 19 år og 5 til 9 år. Ryttere med færre enn 5 år vises ikke.",
   }));
   const form = el("form", { class: "sokelinje", role: "search" });
   const input = el("input", {

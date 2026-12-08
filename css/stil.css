@@ -420,6 +420,32 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 
 .rytter-meta { color: var(--blekk-myk); margin-top: 0.15rem; }
 
+.rytter-fakta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.4rem;
+  margin-top: 0.75rem;
+}
+
+.rytter-fakta span {
+  display: block;
+  color: var(--dempet);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rytter-fakta strong {
+  display: block;
+  margin-top: 0.12rem;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+tr.klikkbar, .kort.klikkbar { cursor: pointer; }
+
 .medalje {
   display: inline-flex;
   align-items: center;
