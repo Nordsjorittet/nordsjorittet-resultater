@@ -154,6 +154,56 @@ h2 {
   margin-bottom: 0.6rem;
 }
 
+h3 {
+  font-size: 0.98rem;
+  margin-bottom: 0.4rem;
+}
+
+.fakta-kort,
+.to-kol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.fakta-kort article {
+  background: var(--papir);
+  border: 1px solid var(--linje);
+  border-radius: var(--radius);
+  box-shadow: var(--skygge);
+  padding: 0.85rem 1rem 0.7rem;
+}
+
+.rekord-linje {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.7rem;
+  align-items: baseline;
+  margin: 0.35rem 0;
+}
+
+.rekord-kjonn {
+  color: var(--dempet);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  min-width: 4.2rem;
+}
+
+.rekord-navn { font-weight: 700; }
+
+.rekord-note {
+  color: var(--dempet);
+  font-size: 0.82rem;
+  margin: 0.5rem 0 0;
+}
+
+.tilbake { margin: 0 0 0.7rem; }
+
+.aarrekke { font-variant-numeric: tabular-nums; }
+
 .ingress {
   color: var(--blekk-myk);
   max-width: 42rem;
@@ -613,6 +663,7 @@ tr.klikkbar, .kort.klikkbar { cursor: pointer; }
   .merke-logo img { height: 40px; }
   .merke-under { font-size: 0.85rem; }
   .faner a { font-size: 0.84rem; padding: 0.4rem 0.65rem; }
+  .fakta-kort, .to-kol { grid-template-columns: 1fr; }
   .adel-hopp button { flex-basis: 100%; }
 }
 
