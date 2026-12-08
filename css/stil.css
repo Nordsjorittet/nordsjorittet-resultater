@@ -441,6 +441,9 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   padding: 0.35rem 0.7rem;
   font-weight: 650;
   font-size: 0.92rem;
+  max-width: 100%;
+  line-height: 1.3;
+  text-align: center;
 }
 
 .faner a[aria-current="page"] {
@@ -472,7 +475,7 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   text-transform: uppercase;
 }
 
-.oppsummering strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.oppsummering strong { font-variant-numeric: tabular-nums; font-size: 1.05rem; overflow-wrap: break-word; }
 
 .rytter-hode {
   display: flex;
@@ -545,6 +548,48 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   margin: 0.4rem 0 0.8rem;
 }
 
+.adel-hopp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0.2rem 0 1.1rem;
+}
+
+.adel-hopp button {
+  flex: 1 1 180px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: white;
+  border: 1px solid var(--linje);
+  border-radius: 12px;
+  padding: 0.65rem 0.75rem;
+  color: var(--blekk);
+}
+
+.adel-hopp button:hover { border-color: var(--accent); }
+
+.adel-hopp strong {
+  display: block;
+  font-size: 1.02rem;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.adel-hopp span {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--dempet);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.adel-del { margin: 0.3rem 0 1.7rem; }
+
+.adel-del h2 { scroll-margin-top: 0.6rem; }
+
+.adel-antall { color: var(--dempet); font-weight: 650; }
+
 .brikker { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.2rem 0 0.8rem; }
 
 .brikke.aktiv {
@@ -611,6 +656,8 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .merke { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
   .merke-logo img { height: 40px; }
   .merke-under { font-size: 0.85rem; }
+  .faner a { font-size: 0.84rem; padding: 0.4rem 0.65rem; }
+  .adel-hopp button { flex-basis: 100%; }
 }
 
 @media (max-width: 520px) {

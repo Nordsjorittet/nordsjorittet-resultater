@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T09:03:16+01:00";
+const VERSJON = "2026-12-08T10:35:25+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -503,7 +503,7 @@ function visOversikt(rot) {
   seksjon.append(diagramSeksjon);
 
   const vinnerSeksjon = el("section", { class: "seksjon" });
-  vinnerSeksjon.append(el("h2", { text: "Vinnere av hovedrittet" }));
+  vinnerSeksjon.append(el("h2", { text: "Vinnere av Egersund - Sandnes" }));
   vinnerSeksjon.append(el("p", {
     class: "ingress",
     text: "Raskeste herre og raskeste dame hvert år, ut fra klasseprefiks. Andre løyper ligger under År for år.",
@@ -994,7 +994,7 @@ function rytterInnhold(id) {
       linje.append(m);
     }
   } else {
-    linje.textContent = "Ikke i adelskalenderen. Kortdistanse, Ungdommens og brutt teller ikke.";
+    linje.textContent = "Ikke i adelskalenderen. Nærbø - Sandnes, Ungdommens og brutt teller ikke.";
   }
   tekst.append(linje);
   if (andre.length) tekst.append(el("p", { class: "rytter-meta", text: "Andre navn i listene: " + andre.join(", ") }));
@@ -1028,10 +1028,11 @@ function rytterInnhold(id) {
   rot.append(resultatVisning(idxs, kolonner, (i) => kortRytter(i, merkeFor.get(i)), false));
   rot.append(el("p", {
     class: "noter",
-    text: "Ja betyr at starten teller i adelskalenderen. Samme år betyr at en annen løype det året allerede er telt. Hovedritt, CX og MTB teller, også MTB kortdistanse. Uten tid teller med, fordi kilden har dem som fullført. Brutt teller ikke.",
+    text: "Ja betyr at starten teller i adelskalenderen. Samme år betyr at en annen løype det året allerede er telt. Egersund - Sandnes, Gravel og MTB teller, også MTB Nærbø - Sandnes. Uten tid teller med, fordi kilden har dem som fullført. Brutt teller ikke.",
   }));
   const lenker = el("p", { class: "linje-lenker" });
-  lenker.append(el("a", { href: "#/sok?q=" + encodeURIComponent(primar), text: "Søk på navnet" }), el("a", { href: "#/adel?q=" + encodeURIComponent(primar), text: "Finn i adelskalenderen" }));
+  lenker.append(el("a", { href: "#/sok?q=" + encodeURIComponent(primar), text: "Søk på navnet" }));
+  if (antall >= 5) lenker.append(el("a", { href: "#/adel?q=" + encodeURIComponent(primar), text: "Finn i adelskalenderen" }));
   rot.append(lenker);
   return rot;
 }
@@ -1048,22 +1049,40 @@ function kortRytter(i, merke) {
 
 /* ---------- Adelskalender ---------- */
 
+const ADEL_NIVAA = [
+  { id: "20", tittel: "20 år eller mer", fra: 20 },
+  { id: "10", tittel: "10 til 19 år", fra: 10 },
+  { id: "5", tittel: "5 til 9 år", fra: 5 },
+];
+
+function adelSideTall(verdi) {
+  const n = Number(verdi || "1") || 1;
+  return n > 0 ? n : 1;
+}
+
 function adelFraParams(params) {
-  const min = Number(params.get("min") || "0") || 0;
   return {
     q: params.get("q") || "",
-    min: min === 10 || min === 20 ? min : 0,
-    side: Number(params.get("side") || "1") || 1,
+    side: {
+      "20": adelSideTall(params.get("s20")),
+      "10": adelSideTall(params.get("s10")),
+      "5": adelSideTall(params.get("s5")),
+    },
   };
 }
 
 function adelHash(f) {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
-  if (f.min) p.set("min", String(f.min));
-  if (f.side && f.side > 1) p.set("side", String(f.side));
+  if (f.side["20"] > 1) p.set("s20", String(f.side["20"]));
+  if (f.side["10"] > 1) p.set("s10", String(f.side["10"]));
+  if (f.side["5"] > 1) p.set("s5", String(f.side["5"]));
   const q = p.toString();
   return "/adel" + (q ? "?" + q : "");
+}
+
+function tomAdelSide() {
+  return { "20": 1, "10": 1, "5": 1 };
 }
 
 function visAdel(rot, r, gen) {
@@ -1073,7 +1092,7 @@ function visAdel(rot, r, gen) {
   seksjon.append(el("h1", { text: "Adelskalender" }));
   seksjon.append(el("p", {
     class: "ingress",
-    text: "Antall ganger hver rytter har fullført Nordsjørittet. Hovedritt, CX og MTB teller med, også MTB kortdistanse. Kortdistanse og Ungdommens teller ikke. Hver rytter teller en gang per år, også om de står i flere løyper samme år. Uten tid teller med, fordi kilden har dem som fullført. Brutt teller ikke.",
+    text: "Antall år hver rytter har fullført Nordsjørittet. Egersund - Sandnes, Gravel og MTB teller med, også MTB Nærbø - Sandnes. Nærbø - Sandnes og Ungdommens teller ikke. Hver rytter teller en gang per år, også om de står i flere løyper samme år. Uten tid teller med, fordi de står som fullført. Brutt teller ikke. Listen har tre grupper: 20 år eller mer, 10 til 19 år og 5 til 9 år. Ryttere med færre enn 5 år vises ikke.",
   }));
   const form = el("form", { class: "sokelinje", role: "search" });
   const input = el("input", {
@@ -1087,44 +1106,24 @@ function visAdel(rot, r, gen) {
     spellcheck: "false",
   });
   form.append(input, el("button", { type: "submit", text: "Søk" }));
-  const brikker = el("div", { class: "brikker" });
-  for (const [verdi, tekst] of [[0, "Alle"], [10, "10 eller flere"], [20, "20 eller flere"]]) {
-    const b = el("button", {
-      type: "button",
-      class: verdi === filter.min ? "brikke aktiv" : "brikke sekundaer",
-      text: tekst,
-    });
-    b.addEventListener("click", () => oppdater(Object.assign(les(), { min: verdi, side: 1 })));
-    brikker.append(b);
-  }
   const legende = el("p", { class: "legende" });
-  legende.append(medalje(10), " 10 eller flere", medalje(20), " 20 eller flere", medalje(30), " 30 eller flere");
+  legende.append(medalje(10), " 10 år", medalje(20), " 20 år");
   const boks = el("div");
-  seksjon.append(form, brikker, legende, boks);
+  seksjon.append(form, legende, boks);
   rot.append(seksjon);
 
-  function les() {
-    return { q: input.value.trim(), min: filter.min, side: 1 };
-  }
-  // min ligger i filter-objektet som oppdateres under.
-  let gjeldende = filter;
   function oppdater(f) {
-    gjeldende = f;
-    brikker.querySelectorAll("button").forEach((b, idx) => {
-      const verdi = [0, 10, 20][idx];
-      b.className = verdi === f.min ? "brikke aktiv" : "brikke sekundaer";
-    });
     history.replaceState(null, "", "#" + adelHash(f));
     fyllAdel(boks, f, gen);
   }
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    oppdater(Object.assign({}, gjeldende, { q: input.value.trim(), side: 1 }));
+    oppdater({ q: input.value.trim(), side: tomAdelSide() });
   });
   form.addEventListener("input", () => {
     clearTimeout(sokTimer);
     sokTimer = setTimeout(() => {
-      oppdater(Object.assign({}, gjeldende, { q: input.value.trim(), side: 1 }));
+      oppdater({ q: input.value.trim(), side: tomAdelSide() });
     }, 180);
   });
   fyllAdel(boks, filter, gen);
@@ -1142,12 +1141,11 @@ function fyllAdel(boks, filter, gen) {
 
 function hentAdel(filter) {
   const tokens = sokTokens(filter.q || "");
-  const nokkel = tokens.join(" ") + "\n" + filter.min;
+  const nokkel = tokens.join(" ");
   if (adelCache.nokkel === nokkel && adelCache.hits) return adelCache.hits;
   const hits = [];
-  const minst = filter.min || 0;
   for (let i = 0; i < data.adel.id.length; i++) {
-    if (data.adel.antall[i] < minst) break;
+    if (data.adel.antall[i] < 5) break;
     if (tokens.length) {
       const id = data.adel.id[i];
       const navn = data.rytterOrd.get(id) || data.navnOrd[data.adel.navnI[i]];
@@ -1160,38 +1158,67 @@ function hentAdel(filter) {
   return hits;
 }
 
+function grupperAdel(hits) {
+  const grupper = { "20": [], "10": [], "5": [] };
+  for (const i of hits) {
+    const n = data.adel.antall[i];
+    if (n >= 20) grupper["20"].push(i);
+    else if (n >= 10) grupper["10"].push(i);
+    else grupper["5"].push(i);
+  }
+  return grupper;
+}
+
 function tegnAdel(boks, filter) {
   const hits = hentAdel(filter);
+  const grupper = grupperAdel(hits);
   boks.replaceChildren();
-  boks.append(el("p", { class: "noter", text: tall(hits.length) + (hits.length === 1 ? " rytter" : " ryttere") }));
   if (!hits.length) {
     boks.append(el("p", { class: "tom", text: "Ingen treff i adelskalenderen." }));
     meldHoyde();
     return;
   }
-  const info = sideUt(hits.length, filter.side);
-  const del = hits.slice(info.start, info.start + SIDE);
-  const gaa = (side) => {
-    const f = Object.assign({}, filter, { side });
-    history.replaceState(null, "", "#" + adelHash(f));
-    tegnAdel(boks, f);
-    boks.scrollIntoView({ block: "nearest" });
-  };
+  const hopp = el("div", { class: "adel-hopp" });
+  for (const nivaa of ADEL_NIVAA) {
+    const antall = grupper[nivaa.id].length;
+    const a = el("button", { type: "button" });
+    a.addEventListener("click", () => {
+      document.getElementById("adel-" + nivaa.id)?.scrollIntoView({ block: "start" });
+    });
+    a.append(el("strong", { text: nivaa.tittel }), el("span", { text: tall(antall) + (antall === 1 ? " rytter" : " ryttere") }));
+    hopp.append(a);
+  }
+  boks.append(hopp);
   const kolonner = [
     { tittel: "Plass", klasse: "plass", celle: (i) => String(data.adel.plass[i]) },
     { tittel: "Navn", celle: (i) => navnLenke(data.adel.id[i], data.navn[data.adel.navnI[i]]) },
     { tittel: "Klubb", celle: (i) => data.klubb[data.adel.klubbI[i]] },
-    { tittel: "Antall", klasse: "tallcelle", celle: (i) => String(data.adel.antall[i]) },
-    {
-      tittel: "Medalje",
-      celle: (i) => medalje(data.adel.antall[i]) || "",
-    },
+    { tittel: "År", klasse: "tallcelle", celle: (i) => String(data.adel.antall[i]) },
+    { tittel: "Medalje", celle: (i) => medalje(data.adel.antall[i]) || "" },
   ];
-  boks.append(
-    pager(info, hits.length, gaa),
-    resultatVisning(del, kolonner, kortAdel, false)
-  );
-  if (info.sider > 1) boks.append(pager(info, hits.length, gaa));
+  for (const nivaa of ADEL_NIVAA) {
+    const liste = grupper[nivaa.id];
+    const del = el("section", { class: "adel-del", id: "adel-" + nivaa.id });
+    const hode = el("h2");
+    hode.append(document.createTextNode(nivaa.tittel + " "), el("span", { class: "adel-antall", text: "(" + tall(liste.length) + ")" }));
+    del.append(hode);
+    if (!liste.length) {
+      del.append(el("p", { class: "tom", text: "Ingen treff i denne gruppen." }));
+      boks.append(del);
+      continue;
+    }
+    const info = sideUt(liste.length, filter.side[nivaa.id]);
+    const rader = liste.slice(info.start, info.start + SIDE);
+    const gaa = (side) => {
+      const neste = { q: filter.q, side: Object.assign({}, filter.side, { [nivaa.id]: side }) };
+      history.replaceState(null, "", "#" + adelHash(neste));
+      tegnAdel(boks, neste);
+      document.getElementById("adel-" + nivaa.id)?.scrollIntoView({ block: "nearest" });
+    };
+    del.append(pager(info, liste.length, gaa), resultatVisning(rader, kolonner, kortAdel, false));
+    if (info.sider > 1) del.append(pager(info, liste.length, gaa));
+    boks.append(del);
+  }
   meldHoyde();
 }
 
@@ -1210,7 +1237,7 @@ function kortAdel(i) {
   art.append(navnLenke(data.adel.id[i], data.navn[data.adel.navnI[i]], "kort-navn"));
   const klubb = data.klubb[data.adel.klubbI[i]];
   if (klubb) art.append(el("p", { class: "kort-klubb", text: klubb }));
-  art.append(el("p", { class: "kort-meta", text: data.adel.antall[i] + " fullføringer" }));
+  art.append(el("p", { class: "kort-meta", text: data.adel.antall[i] + " år" }));
   return art;
 }
 
