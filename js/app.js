@@ -101,6 +101,21 @@ function lastData() {
 function forbered(json) {
   const foldetNavn = json.navn.map(fold);
   const foldetKlubb = json.klubb.map(fold);
+  const navnOrd = foldetNavn.map(delOrd);
+  const klubbOrd = foldetKlubb.map(delOrd);
+  const rytterOrd = new Map();
+  for (let r = 0; r < json.id.length; r++) {
+    const id = json.id[r];
+    const ekstra = navnOrd[json.navnI[r]];
+    let ord = rytterOrd.get(id);
+    if (!ord) {
+      rytterOrd.set(id, ekstra.slice());
+      continue;
+    }
+    for (let w = 0; w < ekstra.length; w++) {
+      if (ord.indexOf(ekstra[w]) === -1) ord.push(ekstra[w]);
+    }
+  }
   const adelById = new Map();
   for (let i = 0; i < json.adel.id.length; i++) adelById.set(json.adel.id[i], i);
   const raderPerId = new Map();
@@ -129,7 +144,7 @@ function forbered(json) {
   meta.loyper.forEach((l, idx) => {
     if (l.teller) teller.add(idx);
   });
-  return Object.assign(json, { foldetNavn, foldetKlubb, adelById, raderPerId, aarIndeks, teller });
+  return Object.assign(json, { foldetNavn, foldetKlubb, navnOrd, klubbOrd, rytterOrd, adelById, raderPerId, aarIndeks, teller });
 }
 
 function medData(boks, gen, ferdig) {
@@ -162,6 +177,60 @@ function fold(s) {
     .replace(/ä/g, "a")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function delOrd(s) {
+  if (!s) return [];
+  return s.split(/[\s\-\/.,;:+]+/).filter(Boolean);
+}
+
+function sokTokens(q) {
+  return delOrd(fold(q));
+}
+
+function harPrefiks(ord, token) {
+  for (let i = 0; i < ord.length; i++) {
+    if (ord[i].startsWith(token)) return true;
+  }
+  return false;
+}
+
+function passerOrd(navnOrd, klubbOrd, tokens) {
+  for (let t = 0; t < tokens.length; t++) {
+    if (!harPrefiks(navnOrd, tokens[t]) && !harPrefiks(klubbOrd, tokens[t])) return false;
+  }
+  return true;
+}
+
+function indekserTokens(tokens) {
+  const navn = [];
+  const klubb = [];
+  for (let t = 0; t < tokens.length; t++) {
+    navn.push(new Set());
+    klubb.push(new Set());
+  }
+  for (const [id, ord] of data.rytterOrd) {
+    for (let t = 0; t < tokens.length; t++) {
+      if (harPrefiks(ord, tokens[t])) navn[t].add(id);
+    }
+  }
+  const klubbOrd = data.klubbOrd;
+  for (let c = 1; c < klubbOrd.length; c++) {
+    const ord = klubbOrd[c];
+    for (let t = 0; t < tokens.length; t++) {
+      if (harPrefiks(ord, tokens[t])) klubb[t].add(c);
+    }
+  }
+  return { navn, klubb };
+}
+
+function radPasserToken(i, indeks) {
+  const id = data.id[i];
+  const ci = data.klubbI[i];
+  for (let t = 0; t < indeks.navn.length; t++) {
+    if (!indeks.navn[t].has(id) && !indeks.klubb[t].has(ci)) return false;
+  }
+  return true;
 }
 
 function tall(n) {
@@ -557,7 +626,7 @@ function visSok(rot, r, gen) {
   seksjon.append(el("h1", { text: "Søk i resultatene" }));
   seksjon.append(el("p", {
     class: "ingress",
-    text: "Søk på navn eller klubb, i ett år eller i hele historikken. Æ, ø og å kan skrives som ae, o og a.",
+    text: "Søk på navn eller klubb. Mellomnavn kan utelates, og rekkefølgen er likegyldig. Æ, ø og å kan skrives som ae, o og a.",
   }));
   const form = byggSokSkjema(filter);
   const boks = el("div");
@@ -642,19 +711,8 @@ function fyllSok(boks, form, filter, gen) {
 }
 
 function filtrer(filter) {
-  const q = fold(filter.q || "");
-  let navnTreff = null;
-  let klubbTreff = null;
-  if (q) {
-    navnTreff = new Set();
-    for (let i = 0; i < data.foldetNavn.length; i++) {
-      if (data.foldetNavn[i].includes(q)) navnTreff.add(i);
-    }
-    klubbTreff = new Set();
-    for (let i = 0; i < data.foldetKlubb.length; i++) {
-      if (data.foldetKlubb[i].includes(q)) klubbTreff.add(i);
-    }
-  }
+  const tokens = sokTokens(filter.q || "");
+  const tokenIndeks = tokens.length ? indekserTokens(tokens) : null;
   const aar = filter.aar ? Number(filter.aar) : 0;
   const loype = filter.loyper ? loypeIndeks(filter.loyper) : -1;
   const klasseNavn = filter.klasse || "";
@@ -666,7 +724,7 @@ function filtrer(filter) {
     if (loype >= 0 && data.loype[i] !== loype) continue;
     if (klasseNavn && data.klasse[data.klasseI[i]] !== klasseNavn) continue;
     if (kjonn && data.kjonn[i] !== kjonn) continue;
-    if (q && !navnTreff.has(data.navnI[i]) && !klubbTreff.has(data.klubbI[i])) continue;
+    if (tokenIndeks && !radPasserToken(i, tokenIndeks)) continue;
     hits.push(i);
   }
   if (filter.sort === "plass") hits.sort(sammenlignPlass);
@@ -1083,17 +1141,18 @@ function fyllAdel(boks, filter, gen) {
 }
 
 function hentAdel(filter) {
-  const nokkel = fold(filter.q) + "\n" + filter.min;
+  const tokens = sokTokens(filter.q || "");
+  const nokkel = tokens.join(" ") + "\n" + filter.min;
   if (adelCache.nokkel === nokkel && adelCache.hits) return adelCache.hits;
-  const q = fold(filter.q || "");
   const hits = [];
   const minst = filter.min || 0;
   for (let i = 0; i < data.adel.id.length; i++) {
     if (data.adel.antall[i] < minst) break;
-    if (q) {
-      const ni = data.adel.navnI[i];
-      const ci = data.adel.klubbI[i];
-      if (!data.foldetNavn[ni].includes(q) && !data.foldetKlubb[ci].includes(q)) continue;
+    if (tokens.length) {
+      const id = data.adel.id[i];
+      const navn = data.rytterOrd.get(id) || data.navnOrd[data.adel.navnI[i]];
+      const klubb = data.klubbOrd[data.adel.klubbI[i]];
+      if (!passerOrd(navn, klubb, tokens)) continue;
     }
     hits.push(i);
   }
