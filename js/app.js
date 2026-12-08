@@ -40,6 +40,7 @@ function render() {
   clearTimeout(sokTimer);
   const gen = ++visGen;
   const r = rute();
+  tomHode();
   merkNav(r.vis === "rytter" ? "" : r.vis);
   const rot = document.getElementById("innhold");
   rot.replaceChildren();
@@ -70,6 +71,18 @@ function merkNav(vis) {
 
 function settTittel(del) {
   document.title = del ? del + ": Nordsjørittet resultater" : "Nordsjørittet resultater";
+}
+
+function tomHode() {
+  const hode = document.getElementById("sidetopp");
+  if (hode) hode.replaceChildren();
+}
+
+function settHode(...noder) {
+  const hode = document.getElementById("sidetopp");
+  if (!hode) return;
+  hode.replaceChildren();
+  for (const node of noder) if (node) hode.append(node);
 }
 
 function meldHoyde() {
@@ -459,12 +472,14 @@ function kortRamme(i, hevVinner, linjer, plassTekst) {
 
 function visOversikt(rot) {
   settTittel("");
+  settHode(
+    el("h1", { text: "Resultater 1998-2026" }),
+    el("p", {
+      class: "ingress",
+      text: "Søkbare resultater for Nordsjørittet, sykkelrittet fra Egersund til Sandnes. Rittet ble ikke arrangert i 2020.",
+    })
+  );
   const seksjon = el("section");
-  seksjon.append(el("h1", { text: "Resultater 1998-2026" }));
-  seksjon.append(el("p", {
-    class: "ingress",
-    text: "Søkbare resultater for Nordsjørittet, sykkelrittet fra Egersund til Sandnes. Rittet ble ikke arrangert i 2020.",
-  }));
 
   const form = el("form", { class: "sokelinje", role: "search" });
   const input = el("input", {
@@ -664,7 +679,7 @@ function visSok(rot, r, gen) {
   settTittel("Søk");
   const filter = sokFraParams(r.params);
   const seksjon = el("section");
-  seksjon.append(el("h1", { text: "Søk i resultatene" }));
+  settHode(el("h1", { text: "Søk i resultatene" }));
   const form = byggSokSkjema(filter);
   const boks = el("div");
   seksjon.append(form, boks);
@@ -843,7 +858,7 @@ function visAar(rot, r, gen) {
   const aarObj = aarMeta(onsket);
   if (!aarObj || aarObj.avlyst) {
     settTittel("År");
-    rot.append(el("h1", { text: "År for år" }));
+    settHode(el("h1", { text: "År for år" }));
     rot.append(el("p", { class: "ingress", text: onsket === 2020 ? "Nordsjørittet ble ikke arrangert i 2020." : "Fant ikke det året." }));
     rot.append(aarVelger(sisteAar(), ""));
     return;
@@ -853,8 +868,8 @@ function visAar(rot, r, gen) {
   const side = Number(r.params.get("side") || "1") || 1;
   const kjonn = kjonnFraParams(r.params);
   settTittel(String(aarObj.aar));
+  settHode(el("h1", { text: "Resultater " + aarObj.aar }));
   const seksjon = el("section");
-  seksjon.append(el("h1", { text: "Resultater " + aarObj.aar }));
   seksjon.append(aarVelger(aarObj.aar, loype.id, kjonn));
   seksjon.append(faner(aarObj, loype.id, kjonn));
   seksjon.append(oppsummering(loype));
@@ -1030,7 +1045,8 @@ function visRytter(rot, r, gen) {
   seksjon.append(boks);
   rot.append(seksjon);
   if (!id) {
-    boks.append(el("h1", { text: "Rytter" }), el("p", { class: "feil", text: "Fant ikke rytteren." }));
+    settHode(el("h1", { text: "Rytter" }));
+    boks.append(el("p", { class: "feil", text: "Fant ikke rytteren." }));
     return;
   }
   medData(boks, gen, () => {
@@ -1045,8 +1061,9 @@ function visRytter(rot, r, gen) {
 function rytterInnhold(id) {
   const idxs = data.raderPerId.get(id);
   if (!idxs || !idxs.length) {
+    settHode(el("h1", { text: "Rytter" }));
     const tom = el("div");
-    tom.append(el("h1", { text: "Rytter" }), el("p", { class: "feil", text: "Fant ikke rytteren." }));
+    tom.append(el("p", { class: "feil", text: "Fant ikke rytteren." }));
     return tom;
   }
   const adelIdx = data.adelById.has(id) ? data.adelById.get(id) : null;
@@ -1226,7 +1243,7 @@ function visAdel(rot, r, gen) {
   settTittel("Adelskalender");
   const filter = adelFraParams(r.params);
   const seksjon = el("section");
-  seksjon.append(el("h1", { text: "Adelskalender" }));
+  settHode(el("h1", { text: "Adelskalender" }));
   const form = el("form", { class: "sokelinje", role: "search" });
   const input = el("input", {
     type: "search",
