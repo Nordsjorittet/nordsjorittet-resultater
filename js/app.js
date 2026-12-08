@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T11:33:06+01:00";
+const VERSJON = "2026-12-08T12:24:07+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -440,13 +440,14 @@ function resultatVisning(rader, kolonner, kortFn, hevVinner, radHref) {
   return wrap;
 }
 
-function kortRamme(i, hevVinner, linjer) {
+function kortRamme(i, hevVinner, linjer, plassTekst) {
   const art = el("article", {
     class: hevVinner && data.plass[i] === 1 && data.status[i] === STATUS_FULL ? "kort vinner-kort" : "kort",
   });
   const topp = el("div", { class: "kort-topp" });
+  const visPlass = plassTekst != null ? plassTekst : (data.plass[i] ? String(data.plass[i]) : "");
   topp.append(
-    el("span", { class: "kort-plass", text: data.plass[i] ? String(data.plass[i]) : "" }),
+    el("span", { class: "kort-plass", text: visPlass }),
     tidNode(data.tid[i], data.status[i])
   );
   art.append(topp);
@@ -766,35 +767,60 @@ function visAar(rot, r, gen) {
   const slug = r.deler[2] || "hoved";
   let loype = (aarObj.loyper || []).find((l) => l.id === slug) || aarObj.loyper[0];
   const side = Number(r.params.get("side") || "1") || 1;
+  const kjonn = kjonnFraParams(r.params);
   settTittel(String(aarObj.aar));
   const seksjon = el("section");
   seksjon.append(el("h1", { text: "Resultater " + aarObj.aar }));
-  seksjon.append(aarVelger(aarObj.aar, loype.id));
-  seksjon.append(faner(aarObj, loype.id));
+  seksjon.append(aarVelger(aarObj.aar, loype.id, kjonn));
+  seksjon.append(faner(aarObj, loype.id, kjonn));
   seksjon.append(oppsummering(loype));
+  seksjon.append(kjonnValg(aarObj.aar, loype.id, kjonn));
   const boks = el("div", { id: "aarresultat" });
   seksjon.append(boks);
   seksjon.append(el("p", { class: "noter", text: "Brutt og uten tid står til slutt. Uten tid er feilkoden 99:59:30 i kilden, ikke en reell sluttid." }));
   rot.append(seksjon);
-  medData(boks, gen, () => tegnAar(boks, aarObj.aar, loype, side));
+  medData(boks, gen, () => tegnAar(boks, aarObj.aar, loype, side, kjonn));
 }
 
-function aarVelger(aar, loypeId) {
+function kjonnFraParams(params) {
+  const k = params.get("kjonn") || "";
+  return k === "M" || k === "K" ? k : "";
+}
+
+function aarHash(aar, loypeId, kjonn, side) {
+  let path = "#/aar/" + aar + "/" + loypeId;
+  const q = new URLSearchParams();
+  if (kjonn === "M" || kjonn === "K") q.set("kjonn", kjonn);
+  if (side > 1) q.set("side", String(side));
+  const s = q.toString();
+  return s ? path + "?" + s : path;
+}
+
+function kjonnValg(aar, loypeId, aktiv) {
+  const nav = el("div", { class: "kjonnvalg", role: "group", "aria-label": "Kjønn" });
+  for (const [kode, tekst] of [["", "Alle"], ["M", "Menn"], ["K", "Kvinner"]]) {
+    const a = el("a", { href: aarHash(aar, loypeId, kode, 1), text: tekst });
+    if (kode === aktiv) a.setAttribute("aria-current", "page");
+    nav.append(a);
+  }
+  return nav;
+}
+
+function aarVelger(aar, loypeId, kjonn) {
   const sel = velg("aar", aarValg(false), String(aar));
   sel.addEventListener("change", () => {
-    const del = loypeId ? "/" + loypeId : "";
-    location.hash = "#/aar/" + sel.value + del;
+    location.hash = aarHash(sel.value, loypeId || "hoved", kjonn || "", 1);
   });
   const lab = felt("År", sel);
   lab.classList.add("aarvelger");
   return lab;
 }
 
-function faner(aarObj, aktiv) {
+function faner(aarObj, aktiv, kjonn) {
   const nav = el("div", { class: "faner", role: "tablist" });
   for (const l of aarObj.loyper) {
     const a = el("a", {
-      href: "#/aar/" + aarObj.aar + "/" + l.id,
+      href: aarHash(aarObj.aar, l.id, kjonn || "", 1),
       text: l.navn + " (" + tall(l.deltakere) + ")",
       role: "tab",
     });
@@ -802,6 +828,13 @@ function faner(aarObj, aktiv) {
     nav.append(a);
   }
   return nav;
+}
+
+function merkeVinner(loype, eliteKey, puljeKey) {
+  if (loype[puljeKey]) return ", Pulje 1";
+  if (loype[eliteKey]) return ", elite";
+  if (loype.fraGravel) return ", Egersund - Sandnes (Gravel)";
+  return "";
 }
 
 function oppsummering(loype) {
@@ -821,8 +854,8 @@ function oppsummering(loype) {
   }
   const vinner = el("div", { class: "panel vinnerlinje" });
   const p1 = el("p");
-  const merkeH = loype.fraGravel ? ", Egersund - Sandnes (Gravel)" : (loype.eliteHerrer ? ", elite" : "");
-  const merkeD = loype.fraGravel ? ", Egersund - Sandnes (Gravel)" : (loype.eliteDamer ? ", elite" : "");
+  const merkeH = merkeVinner(loype, "eliteHerrer", "pulje1Herrer");
+  const merkeD = merkeVinner(loype, "eliteDamer", "pulje1Damer");
   p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""), document.createTextNode(merkeH));
   const p2 = el("p");
   p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""), document.createTextNode(merkeD));
@@ -832,7 +865,18 @@ function oppsummering(loype) {
   return wrap;
 }
 
-function tegnAar(boks, aar, loype, side) {
+function kjonnRang(rader) {
+  const med = [];
+  for (const i of rader) {
+    if (data.status[i] === STATUS_FULL && data.tid[i] > 0) med.push(i);
+  }
+  med.sort((a, b) => data.tid[a] - data.tid[b] || a - b);
+  const map = new Map();
+  for (let n = 0; n < med.length; n++) map.set(med[n], n + 1);
+  return map;
+}
+
+function tegnAar(boks, aar, loype, side, kjonn) {
   const idx = loypeIndeks(loype.id);
   const infoAar = data.aarIndeks.get(aar);
   const blokk = infoAar && infoAar.loyper.find((l) => l.loype === idx);
@@ -841,39 +885,65 @@ function tegnAar(boks, aar, loype, side) {
     boks.append(el("p", { class: "tom", text: "Ingen resultater for denne løypen." }));
     return;
   }
-  const totalt = blokk.slutt - blokk.start;
-  const info = sideUt(totalt, side);
-  const del = [];
-  const fra = blokk.start + info.start;
-  const til = Math.min(fra + SIDE, blokk.slutt);
-  for (let i = fra; i < til; i++) del.push(i);
+  const kode = kjonn === "M" ? 1 : kjonn === "K" ? 2 : 0;
+  const rader = [];
+  for (let i = blokk.start; i < blokk.slutt; i++) {
+    if (kode && data.kjonn[i] !== kode) continue;
+    rader.push(i);
+  }
+  if (!rader.length) {
+    boks.append(el("p", { class: "tom", text: kode ? "Ingen starter for dette kjønnet." : "Ingen resultater for denne løypen." }));
+    meldHoyde();
+    return;
+  }
+  const plassKjonn = kode ? kjonnRang(rader) : null;
+  const info = sideUt(rader.length, side);
+  const del = rader.slice(info.start, info.start + SIDE);
   const gaa = (nySide) => {
-    location.hash = "#/aar/" + aar + "/" + loype.id + (nySide > 1 ? "?side=" + nySide : "");
+    location.hash = aarHash(aar, loype.id, kjonn, nySide);
   };
   const kolonner = [
-    { tittel: "Plass", klasse: "plass", celle: (i) => (data.plass[i] ? String(data.plass[i]) : "") },
+    {
+      tittel: "Plass",
+      klasse: "plass",
+      celle: (i) => {
+        if (plassKjonn) {
+          const p = plassKjonn.get(i);
+          return p ? String(p) : "";
+        }
+        return data.plass[i] ? String(data.plass[i]) : "";
+      },
+    },
+  ];
+  if (plassKjonn) {
+    kolonner.push({ tittel: "Totalt", klasse: "tallcelle", celle: (i) => (data.plass[i] ? String(data.plass[i]) : "") });
+  }
+  kolonner.push(
     { tittel: "Navn", celle: (i) => navnLenke(data.id[i], data.navn[data.navnI[i]]) },
     { tittel: "Klubb", celle: (i) => data.klubb[data.klubbI[i]] },
     { tittel: "Klasse", celle: (i) => data.klasse[data.klasseI[i]] },
     { tittel: "I klasse", klasse: "tallcelle", celle: (i) => (data.plassK[i] ? String(data.plassK[i]) : "") },
     { tittel: "Tid", klasse: "tid", celle: (i) => tidNode(data.tid[i], data.status[i]) },
-    { tittel: "Km/t", klasse: "tallcelle", celle: (i) => kmhTekst(data.kmh[i]) },
-  ];
-  boks.append(pager(info, totalt, gaa), resultatVisning(del, kolonner, kortAar, true));
-  if (info.sider > 1) boks.append(pager(info, totalt, gaa));
+    { tittel: "Km/t", klasse: "tallcelle", celle: (i) => kmhTekst(data.kmh[i]) }
+  );
+  const kort = (i, hev) => kortAar(i, hev, plassKjonn);
+  boks.append(pager(info, rader.length, gaa), resultatVisning(del, kolonner, kort, true));
+  if (info.sider > 1) boks.append(pager(info, rader.length, gaa));
   meldHoyde();
 }
 
-function kortAar(i, hev) {
+function kortAar(i, hev, plassKjonn) {
   const klasse = data.klasse[data.klasseI[i]];
   const kmh = kmhTekst(data.kmh[i]);
   const biter = [klasse, data.plassK[i] ? "nr. " + data.plassK[i] + " i klassen" : "", kmh ? kmh + " km/t" : ""].filter(Boolean);
+  if (plassKjonn && data.plass[i]) biter.unshift("Totalt " + data.plass[i]);
   const klubb = data.klubb[data.klubbI[i]];
+  const plassTekst = plassKjonn ? (plassKjonn.get(i) ? String(plassKjonn.get(i)) : "") : null;
   return kortRamme(i, hev, [
     navnLenke(data.id[i], data.navn[data.navnI[i]], "kort-navn"),
     klubb ? el("p", { class: "kort-klubb", text: klubb }) : null,
     el("p", { class: "kort-meta", text: biter.join(", ") }),
-  ]);
+  ], plassTekst);
 }
 
 /* ---------- Rytter ---------- */

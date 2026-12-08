@@ -354,6 +354,35 @@ tr.vinner-rad td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   color: white;
 }
 
+.kjonnvalg {
+  display: inline-flex;
+  margin: 0.15rem 0 0.85rem;
+  border: 1px solid var(--linje);
+  border-radius: 999px;
+  overflow: hidden;
+  background: white;
+}
+
+.kjonnvalg a {
+  text-decoration: none;
+  color: var(--blekk);
+  font-weight: 700;
+  padding: 0.42rem 0.95rem;
+  border-left: 1px solid var(--linje);
+  line-height: 1.2;
+}
+
+.kjonnvalg a:first-child { border-left: 0; }
+
+.kjonnvalg a[aria-current="page"] {
+  background: var(--accent);
+  color: white;
+}
+
+.kjonnvalg a:hover { background: var(--accent-lys); color: var(--blekk); }
+
+.kjonnvalg a[aria-current="page"]:hover { background: var(--accent-moerk); color: white; }
+
 .oppsummering {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
