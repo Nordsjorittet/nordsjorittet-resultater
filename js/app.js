@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T12:46:33+01:00";
+const VERSJON = "2026-12-08T13:02:16+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -48,7 +48,6 @@ function render() {
   else if (r.vis === "aar") visAar(rot, r, gen);
   else if (r.vis === "rytter") visRytter(rot, r, gen);
   else if (r.vis === "adel") visAdel(rot, r, gen);
-  else if (r.vis === "klubb") visKlubb(rot, r, gen);
   else visOversikt(rot);
   meldHoyde();
 }
@@ -510,7 +509,6 @@ function faktaInnhold(fakta) {
   const rot = el("div", { class: "fakta" });
   rot.append(rekordSeksjon(fakta.rekorder || []));
   rot.append(seierSeksjon(fakta.seiere || {}));
-  rot.append(klubbSeksjon(fakta.klubber || []));
   return rot;
 }
 
@@ -579,110 +577,6 @@ function seierSeksjon(seiere) {
   }
   seksjon.append(grid);
   return seksjon;
-}
-
-function klubbSeksjon(klubber) {
-  const seksjon = el("section", { class: "seksjon" });
-  seksjon.append(el("h2", { text: "Største klubb hvert år" }));
-  const table = el("table", { class: "resultat" });
-  const hr = el("tr");
-  for (const t of ["År", "Klubb", "Antall"]) hr.append(el("th", { text: t, scope: "col" }));
-  table.append(el("thead", null, hr));
-  const tb = el("tbody");
-  for (const rad of klubber) {
-    const tr = el("tr");
-    tr.append(el("td", { class: "tallcelle" }, aarLenke(rad.aar, "hoved")));
-    const klubbCelle = el("td");
-    (rad.klubber || []).forEach((navn, i) => {
-      if (i) klubbCelle.append(document.createTextNode(", "));
-      klubbCelle.append(el("a", { href: klubbHash(rad.aar, navn), text: navn }));
-    });
-    tr.append(klubbCelle);
-    tr.append(el("td", { class: "tallcelle", text: tall(rad.antall) }));
-    tb.append(tr);
-  }
-  table.append(tb);
-  seksjon.append(el("div", { class: "tabell-ramme" }, table));
-  return seksjon;
-}
-
-function klubbHash(aar, navn) {
-  return "#/klubb/" + aar + "/" + encodeURIComponent(navn);
-}
-
-function klubbNokkel(s) {
-  return String(s || "").toLocaleLowerCase("nb");
-}
-
-function visKlubb(rot, r, gen) {
-  const aar = Number(r.deler[1]);
-  let klubb = "";
-  try {
-    klubb = decodeURIComponent((r.deler.slice(2) || []).join("/"));
-  } catch (e) {
-    klubb = (r.deler.slice(2) || []).join("/");
-  }
-  settTittel(klubb || "Klubb");
-  const seksjon = el("section");
-  seksjon.append(el("p", { class: "tilbake" }, el("a", { href: "#/", text: "Tilbake til oversikten" })));
-  const boks = el("div");
-  seksjon.append(boks);
-  rot.append(seksjon);
-  if (!aar || !klubb) {
-    boks.append(el("h1", { text: "Klubb" }), el("p", { class: "feil", text: "Fant ikke klubben." }));
-    return;
-  }
-  medData(boks, gen, () => {
-    const node = klubbInnhold(aar, klubb);
-    boks.replaceChildren(node);
-    const h = node.querySelector("h1");
-    if (h) settTittel(h.textContent);
-    meldHoyde();
-  });
-}
-
-function klubbInnhold(aar, klubb) {
-  const nokkel = klubbNokkel(klubb);
-  const rader = [];
-  for (let i = 0; i < data.id.length; i++) {
-    if (data.aar[i] !== aar) continue;
-    if (klubbNokkel(data.klubb[data.klubbI[i]]) !== nokkel) continue;
-    rader.push(i);
-  }
-  rader.sort((a, b) => {
-    if (data.loype[a] !== data.loype[b]) return data.loype[a] - data.loype[b];
-    const pa = data.plass[a] || 100000;
-    const pb = data.plass[b] || 100000;
-    if (pa !== pb) return pa - pb;
-    return a - b;
-  });
-  const rot = el("div");
-  rot.append(el("h1", { text: klubb }));
-  const linje = el("p", { class: "ingress" });
-  const antallTekst = tall(rader.length) + (rader.length === 1 ? " start" : " starter");
-  linje.append(aarLenke(aar, "hoved"), document.createTextNode(", " + antallTekst));
-  rot.append(linje);
-  if (!rader.length) {
-    rot.append(el("p", { class: "tom", text: "Ingen starter." }));
-    return rot;
-  }
-  const kolonner = [
-    { tittel: "Navn", celle: (i) => navnLenke(data.id[i], data.navn[data.navnI[i]]) },
-    { tittel: "Løype", celle: (i) => loypeNavn(data.loype[i]) },
-    { tittel: "Klasse", celle: (i) => data.klasse[data.klasseI[i]] },
-    { tittel: "Plass", klasse: "plass", celle: (i) => (data.plass[i] ? String(data.plass[i]) : "") },
-    { tittel: "Tid", klasse: "tid", celle: (i) => tidNode(data.tid[i], data.status[i]) },
-  ];
-  rot.append(resultatVisning(rader, kolonner, kortKlubb, false));
-  return rot;
-}
-
-function kortKlubb(i) {
-  const biter = [loypeNavn(data.loype[i]), data.klasse[data.klasseI[i]]].filter(Boolean);
-  return kortRamme(i, false, [
-    navnLenke(data.id[i], data.navn[data.navnI[i]], "kort-navn"),
-    el("p", { class: "kort-meta", text: biter.join(", ") }),
-  ]);
 }
 
 function vinnerTabell() {
