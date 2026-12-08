@@ -1,5 +1,5 @@
 /* Resultatside for Nordsjorittet. VERSJON oppdateres av bygg_data.py. */
-const VERSJON = "2026-12-08T10:35:25+01:00";
+const VERSJON = "2026-12-08T11:01:38+01:00";
 const SIDE = 50;
 
 let meta = null;
@@ -334,6 +334,14 @@ function navnLenke(id, navn, klasse) {
   return el("a", attrs);
 }
 
+function vinnerCelle(liste, elite) {
+  const td = el("td");
+  const frag = vinnerFragment(liste);
+  if (frag) td.append(frag);
+  if (elite) td.append(document.createTextNode(frag ? " (elite)" : "elite"));
+  return td;
+}
+
 function vinnerFragment(liste) {
   if (!liste || !liste.length) return "";
   const frag = document.createDocumentFragment();
@@ -493,54 +501,20 @@ function visOversikt(rot) {
     text: "I tillegg " + tall(t.utenTid) + " uten gyldig tid og " + tall(t.brutt) + " brutt. Fullført her er starter med en reell tid.",
   }));
 
-  const diagramSeksjon = el("section", { class: "seksjon" });
-  diagramSeksjon.append(el("h2", { text: "Deltakere per år" }));
-  diagramSeksjon.append(diagram());
-  diagramSeksjon.append(el("p", {
-    class: "bildetekst",
-    text: "Alle løyper samlet. Stolpen for 2020 er tom fordi rittet ikke ble arrangert. Klikk et år for resultatlisten.",
-  }));
-  seksjon.append(diagramSeksjon);
-
   const vinnerSeksjon = el("section", { class: "seksjon" });
   vinnerSeksjon.append(el("h2", { text: "Vinnere av Egersund - Sandnes" }));
   vinnerSeksjon.append(el("p", {
     class: "ingress",
-    text: "Raskeste herre og raskeste dame hvert år, ut fra klasseprefiks. Andre løyper ligger under År for år.",
+    text: "Nyeste år står øverst. I år med elite i klassen eller puljen er vinneren raskest blant dem som syklet elite, herrer og damer hver for seg. Juniorpuljer (jr.) teller ikke. Uten elite brukes raskeste tid. Andre løyper ligger under År for år.",
   }));
   vinnerSeksjon.append(vinnerTabell());
   seksjon.append(vinnerSeksjon);
   rot.append(seksjon);
 }
 
-function diagram() {
-  const maks = Math.max(...meta.aar.map((a) => a.deltakere), 1);
-  const soyler = el("div", { class: "soyler" });
-  for (const a of meta.aar) {
-    const label = String(a.aar).slice(2);
-    if (a.avlyst) {
-      const s = el("div", { class: "soyle avlyst", title: "2020 ble ikke arrangert" });
-      s.append(el("span", { class: "soyle-stolpe" }, el("span", { class: "soyle-fyll" })), el("span", { class: "soyle-ar", text: label }));
-      soyler.append(s);
-      continue;
-    }
-    const h = Math.max(1.5, (a.deltakere / maks) * 100);
-    const s = el("a", {
-      class: "soyle",
-      href: "#/aar/" + a.aar,
-      title: a.aar + ": " + tall(a.deltakere) + " deltakere",
-    });
-    const fyll = el("span", { class: "soyle-fyll" });
-    fyll.style.height = h + "%";
-    s.append(el("span", { class: "soyle-stolpe" }, fyll), el("span", { class: "soyle-ar", text: label }));
-    soyler.append(s);
-  }
-  return el("div", { class: "diagram" }, soyler);
-}
-
 function vinnerTabell() {
   const rader = [];
-  for (const a of meta.aar) {
+  for (const a of meta.aar.slice().reverse()) {
     if (a.avlyst) {
       rader.push({ aar: a.aar, avlyst: true });
       continue;
@@ -569,9 +543,9 @@ function vinnerTabell() {
     const h = rad.hoved;
     tr.append(el("td", { class: "tallcelle" }, el("a", { href: "#/aar/" + rad.aar + "/hoved", text: String(rad.aar) })));
     tr.append(el("td", { class: "tallcelle", text: h.km != null ? kmTekst(h.km).replace(" km", "") : "" }));
-    tr.append(el("td", null, vinnerFragment(h.herrer)));
+    tr.append(vinnerCelle(h.herrer, h.eliteHerrer));
     tr.append(el("td", { class: "tid" }, h.herrer && h.herrer.length ? el("span", { class: "tid", text: h.herrer[0].tid }) : ""));
-    tr.append(el("td", null, vinnerFragment(h.damer)));
+    tr.append(vinnerCelle(h.damer, h.eliteDamer));
     tr.append(el("td", { class: "tid" }, h.damer && h.damer.length ? el("span", { class: "tid", text: h.damer[0].tid }) : ""));
     tb.append(tr);
   }
@@ -869,9 +843,9 @@ function oppsummering(loype) {
   }
   const vinner = el("div", { class: "panel vinnerlinje" });
   const p1 = el("p");
-  p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""));
+  p1.append(document.createTextNode("Herrer: "), vinnerFragment(loype.herrer) || document.createTextNode("ingen"), document.createTextNode(loype.herrer && loype.herrer.length ? " (" + loype.herrer[0].tid + ")" : ""), document.createTextNode(loype.eliteHerrer ? ", elite" : ""));
   const p2 = el("p");
-  p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""));
+  p2.append(document.createTextNode("Damer: "), vinnerFragment(loype.damer) || document.createTextNode("ingen"), document.createTextNode(loype.damer && loype.damer.length ? " (" + loype.damer[0].tid + ")" : ""), document.createTextNode(loype.eliteDamer ? ", elite" : ""));
   vinner.append(p1, p2);
   const wrap = el("div");
   wrap.append(rad, vinner);
