@@ -80,17 +80,28 @@ a:hover { color: var(--bla); }
   margin-bottom: 1rem;
 }
 
-#sidetopp { flex: 1 1 auto; min-width: 12rem; }
+#sidetopp {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
-#sidetopp .ingress { margin-bottom: 0; }
+#sidetopp h1 { overflow-wrap: break-word; }
+
+#sidetopp .ingress {
+  margin-bottom: 0;
+  max-width: 100%;
+}
 
 .meny {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  white-space: nowrap;
   justify-content: flex-end;
   gap: 0.2rem 0.15rem;
   margin-left: auto;
   padding-top: 0.35rem;
+  max-width: 100%;
 }
 
 .meny a {
@@ -99,6 +110,8 @@ a:hover { color: var(--bla); }
   font-weight: 750;
   padding: 0.38rem 0.8rem;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .meny a:hover { color: var(--bla); background: rgba(7, 0, 77, 0.06); text-decoration: none; }
@@ -638,7 +651,13 @@ tr.klikkbar, .kort.klikkbar { cursor: pointer; }
   .sokelinje { flex-direction: column; }
   .sokelinje button { width: 100%; }
   .sidetopp { flex-direction: column; align-items: stretch; }
-  .meny { justify-content: flex-start; padding-top: 0; }
+  .meny {
+    justify-content: flex-start;
+    padding-top: 0;
+    margin-left: 0;
+    width: 100%;
+    overflow-x: auto;
+  }
   .faner a { font-size: 0.84rem; padding: 0.4rem 0.65rem; }
   .fakta-kort, .to-kol { grid-template-columns: 1fr; }
   .adel-hopp button { flex-basis: 100%; }
