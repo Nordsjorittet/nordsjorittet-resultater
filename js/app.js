@@ -561,7 +561,7 @@ function rekordSeksjon(rekorder) {
   seksjon.append(grid);
   seksjon.append(el("p", {
     class: "rekord-note",
-    text: "Løypa har hatt endringer gjennom årene, så dette viser raskeste tid som er registrert.",
+    text: "Raskeste registrerte tid. Merk at løypa har blitt endret underveis, så tidene fra ulike år er ikke direkte sammenlignbare.",
   }));
   return seksjon;
 }
